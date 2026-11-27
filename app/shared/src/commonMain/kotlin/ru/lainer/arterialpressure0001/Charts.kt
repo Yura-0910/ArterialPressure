@@ -13,11 +13,15 @@ import org.jetbrains.letsPlot.label.xlab
 import org.jetbrains.letsPlot.label.ylab
 import org.jetbrains.letsPlot.letsPlot
 import org.jetbrains.letsPlot.scale.scaleXContinuous
+import org.jetbrains.letsPlot.scale.scaleXDiscrete
 import org.jetbrains.letsPlot.themes.themeMinimal2
+import org.jetbrains.letsPlot.themes.elementText
+import org.jetbrains.letsPlot.themes.theme
 
 /** Строит линейный график одного показателя по списку измерений. */
 fun buildPressureFigure(
     readings: List<Reading>,
+    dateOf: (Reading) -> String,
     valueOf: (Reading) -> Int,
     title: String,
     color: String,
@@ -25,7 +29,8 @@ fun buildPressureFigure(
     normUpperBound: Int,
 ): Figure {
     val data = mapOf<String, Any>(
-        "measurement" to readings.indices.map { it + 1 },
+        //"measurement" to readings.indices.map { it + 1 },
+        "date" to readings.map(dateOf),
         "value" to readings.map(valueOf),
     )
 
@@ -36,14 +41,16 @@ fun buildPressureFigure(
             linetype = "dashed",
             size = 1.0,
         ) +
-        geomLine(color = color, size = 1.6) { x = "measurement"; y = "value" } +
-        geomPoint(color = color, size = 3.6) { x = "measurement"; y = "value" } +
-        scaleXContinuous(breaks = readings.indices.map { it + 1 }) +
+        geomLine(color = color, size = 1.6) { x = "date"; y = "value" } +
+        geomPoint(color = color, size = 3.6) { x = "date"; y = "value" } +
+        //scaleXContinuous(breaks = readings.indices.map { it + 1 }) +
+        scaleXDiscrete(breaks = readings.map(dateOf)) +
         ggtitle(title, subtitle = "Пунктир — верхняя граница нормы ($normUpperBound)") +
-        xlab("Измерение №") +
+        xlab("Дата и время") +
         ylab(axisLabel) +
         themeMinimal2() +
-        ggsize(900, 320)
+        ggsize(900, 320) +
+        theme(axisTextX = elementText(angle = 45, hjust = 1))  // Наклон подписей дат
 }
 
 /** Обёртка над Lets-Plot: рисует готовую фигуру внутри Compose. */

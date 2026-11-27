@@ -2,6 +2,7 @@ package ru.lainer.arterialpressure0001
 
 /** Одно измерение артериального давления. */
 data class Reading(
+    val date: String,
     val systolic: Int,
     val diastolic: Int,
     val pulse: Int,
@@ -12,12 +13,7 @@ data class Reading(
 val patients = listOf("Мазуров А.Т", "Мазурова Л.М")
 
 val sampleReadings = """
-    120,80,65,Правая,Утро
-    128,84,70,Левая,После завтрака
-    135,88,76,Правая,После прогулки
-    124,79,68,Правая,Перед обедом
-    118,76,62,Левая,Вечер
-    130,85,72,Правая,После ужина
+    #01.12.2009 09:00,120,80,65,Правая,Это пример данных
 """.trimIndent()
 
 sealed interface ParseResult {
@@ -28,7 +24,7 @@ sealed interface ParseResult {
 /**
  * Разбирает многострочный текст с измерениями.
  *
- * Формат строки: `верхнее,нижнее,пульс,рука,замечание`.
+ * Формат строки: `дата+время,верхнее давление,нижнее давление,пульс,рука,замечание`.
  * Пустые строки и строки, начинающиеся с `#`, игнорируются.
  */
 fun parseReadings(text: String): ParseResult {
@@ -39,37 +35,40 @@ fun parseReadings(text: String): ParseResult {
         val line = rawLine.trim()
         if (line.isEmpty() || line.startsWith("#")) return@forEachIndexed
 
-        val parts = line.split(",", limit = 5).map { it.trim() }
-        if (parts.size < 3) {
+        val parts = line.split(",", limit = 6).map { it.trim() }
+        if (parts.size < 4) {
             return ParseResult.Failure(
-                "Строка $lineNumber: ожидается формат «верхнее,нижнее,пульс,рука,замечание»."
+                "Строка $lineNumber: ожидается формат " +
+                        "«Дата+время,верхнее,нижнее,пульс,рука,замечание»."
             )
         }
 
-        val systolic = parts[0].toIntOrNull()
-        val diastolic = parts[1].toIntOrNull()
-        val pulse = parts[2].toIntOrNull()
-        if (systolic == null || diastolic == null || pulse == null) {
+        val date = parts[0]
+        val systolic = parts[1].toIntOrNull()
+        val diastolic = parts[2].toIntOrNull()
+        val pulse = parts[3].toIntOrNull()
+        if (date == null || systolic == null || diastolic == null || pulse == null) {
             return ParseResult.Failure(
-                "Строка $lineNumber: первые три значения должны быть целыми числами."
+                "Строка $lineNumber: сначало строка, затем три значения должны быть целыми числами"
             )
         }
-        if (systolic !in 60..260) {
-            return ParseResult.Failure("Строка $lineNumber: верхнее давление вне диапазона 60–260.")
+        if (systolic !in 50..290) {
+            return ParseResult.Failure("Строка $lineNumber: верхнее давление вне диапазона 50–290.")
         }
-        if (diastolic !in 30..160) {
-            return ParseResult.Failure("Строка $lineNumber: нижнее давление вне диапазона 30–160.")
+        if (diastolic !in 30..290) {
+            return ParseResult.Failure("Строка $lineNumber: нижнее давление вне диапазона 30–290.")
         }
-        if (pulse !in 30..220) {
-            return ParseResult.Failure("Строка $lineNumber: пульс вне диапазона 30–220.")
+        if (pulse !in 30..300) {
+            return ParseResult.Failure("Строка $lineNumber: пульс вне диапазона 30–300.")
         }
 
         readings += Reading(
+            date = date,
             systolic = systolic,
             diastolic = diastolic,
             pulse = pulse,
-            arm = parts.getOrNull(3).orEmpty().ifBlank { "—" },
-            note = parts.getOrNull(4).orEmpty(),
+            arm = parts.getOrNull(4).orEmpty().ifBlank { "—" },
+            note = parts.getOrNull(5).orEmpty(),
         )
     }
 

@@ -74,6 +74,7 @@ private fun PressureScreen() {
                     readings = readings,
                     systolic = buildPressureFigure(
                         readings = readings,
+                        dateOf = Reading::date,
                         valueOf = Reading::systolic,
                         title = "Верхнее давление (систолическое)",
                         color = "#C62828",
@@ -82,6 +83,7 @@ private fun PressureScreen() {
                     ),
                     diastolic = buildPressureFigure(
                         readings = readings,
+                        dateOf = Reading::date,
                         valueOf = Reading::diastolic,
                         title = "Нижнее давление (диастолическое)",
                         color = "#1565C0",
@@ -90,6 +92,7 @@ private fun PressureScreen() {
                     ),
                     pulse = buildPressureFigure(
                         readings = readings,
+                        dateOf = Reading::date,
                         valueOf = Reading::pulse,
                         title = "Пульс",
                         color = "#2E7D32",
