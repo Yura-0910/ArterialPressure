@@ -9,11 +9,8 @@ data class Reading(
     val arm: String,
     val note: String,
 )
-
-val patients = listOf("Мазуров А.Т", "Мазурова Л.М")
-
 val sampleReadings = """
-    #01.12.2009 09:00,120,80,65,Правая,Это пример данных
+    #01.12.2009 18:00,120,80,65,Правая,Это пример данных
 """.trimIndent()
 
 sealed interface ParseResult {
