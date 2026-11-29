@@ -260,7 +260,7 @@ private fun ChartCard(title: String, figure: Figure) {
                 figure = figure,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(260.dp),
+                    .height(360.dp),
             )
         }
     }
