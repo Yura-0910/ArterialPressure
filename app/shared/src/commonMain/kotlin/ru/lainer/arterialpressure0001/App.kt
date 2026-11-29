@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -37,10 +38,27 @@ private data class ChartSet(
     val pulse: Figure,
 )
 
+// Своя цветовая схема: фон страницы — белый, карточки (InputCard, графики) — зелёные
+private val AppLightColorScheme = lightColorScheme(
+    background = Color.White,
+    onBackground = Color.Black,
+    // surfaceContainer* отвечают за фон Card в Material 3
+    surface = Color(0xFFE8F5E9),
+    onSurface = Color.Black,
+    surfaceContainerLowest = Color(0xFFE8F5E9),
+    surfaceContainerLow = Color(0xFFE8F5E9),
+    surfaceContainer = Color(0xFFE8F5E9),
+    surfaceContainerHigh = Color(0xFFE8F5E9),
+    surfaceContainerHighest = Color(0xFFE8F5E9),
+    onSurfaceVariant = Color(0xFF1B5E20), // тёмно-зелёный цвет подписей на зелёном фоне
+    primary = Color(0xFF2E7D32),          // зелёная кнопка
+    onPrimary = Color.White,
+)
+
 @Composable
 fun App() {
 
-    MaterialTheme(colorScheme = lightColorScheme()) {
+    MaterialTheme(colorScheme = AppLightColorScheme) {
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background,
@@ -104,8 +122,6 @@ private fun PressureScreen() {
 
     val currentSet = chartSet
 
-    // Одна разметка для обоих состояний: скроллится вся страница целиком,
-    // поэтому прокрутка появляется и графики уходят вниз под InputCard.
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -116,9 +132,6 @@ private fun PressureScreen() {
     ) {
         Header()
 
-        // Фиксированная высота карточки: она не сжимается, когда появляются графики.
-        // Подберите значение под свой экран (сейчас карточка занимала всё
-        // свободное место окна минус заголовок и подсказка снизу).
         InputCard(
             input = input,
             onInputChange = { input = it },
