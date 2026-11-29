@@ -1,7 +1,6 @@
 package ru.lainer.arterialpressure0001
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -103,27 +102,44 @@ private fun PressureScreen() {
 
     val scrollState = rememberScrollState()
 
+    val currentSet = chartSet
+
+    // Одна разметка для обоих состояний: скроллится вся страница целиком,
+    // поэтому прокрутка появляется и графики уходят вниз под InputCard.
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(scrollState)
             .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally, // выравнивание детей по центру
     ) {
         Header()
 
-        // Карточка — по центру, фиксированной ширины
+        // Фиксированная высота карточки: она не сжимается, когда появляются графики.
+        // Подберите значение под свой экран (сейчас карточка занимала всё
+        // свободное место окна минус заголовок и подсказка снизу).
         InputCard(
             input = input,
             onInputChange = { input = it },
             error = error,
             onBuild = buildCharts,
-            modifier = Modifier.width(460.dp),
+            modifier = Modifier
+                .width(460.dp)
+                .height(480.dp),
         )
 
-        // Графики — сразу под карточкой, на всю ширину
-        ChartsArea(chartSet = chartSet, modifier = Modifier.fillMaxWidth())
+        if (currentSet != null) {
+            ChartsArea(chartSet = currentSet, modifier = Modifier.fillMaxWidth())
+        }
+
+        Text(
+            text = "Введите измерения и нажмите «Построить графики»",
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -153,7 +169,9 @@ private fun InputCard(
 ) {
     Card(modifier) {
         Column(
-            modifier = Modifier.padding(20.dp),
+            modifier = Modifier
+                .padding(20.dp)
+                .fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -176,7 +194,7 @@ private fun InputCard(
                 onValueChange = onInputChange,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(240.dp),
+                    .weight(1f),
                 textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
                 placeholder = { Text("Вставьте сюда результаты измерения давления") },
             )
@@ -200,23 +218,19 @@ private fun InputCard(
 }
 
 @Composable
-private fun ChartsArea(chartSet: ChartSet?, modifier: Modifier = Modifier) {
+private fun ChartsArea(chartSet: ChartSet, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        if (chartSet == null) {
-            EmptyCharts()
-        } else {
-            Text(
-                text = "Измерений: ${chartSet.readings.size}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            ChartCard("Верхнее давление (систолическое)", chartSet.systolic)
-            ChartCard("Нижнее давление (диастолическое)", chartSet.diastolic)
-            ChartCard("Пульс", chartSet.pulse)
-        }
+        Text(
+            text = "Измерений: ${chartSet.readings.size}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        ChartCard("Верхнее давление (систолическое)", chartSet.systolic)
+        ChartCard("Нижнее давление (диастолическое)", chartSet.diastolic)
+        ChartCard("Пульс", chartSet.pulse)
     }
 }
 
@@ -234,26 +248,6 @@ private fun ChartCard(title: String, figure: Figure) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(260.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun EmptyCharts() {
-    Card(Modifier.fillMaxWidth()) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(260.dp)
-                .padding(24.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = "Введите измерения и нажмите «Построить графики»",
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
