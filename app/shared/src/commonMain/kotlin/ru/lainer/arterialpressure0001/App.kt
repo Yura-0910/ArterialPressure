@@ -2,6 +2,7 @@ package ru.lainer.arterialpressure0001
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -241,9 +242,71 @@ private fun ChartsArea(chartSet: ChartSet, modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+
+        ExportButtonsRow(chartSet)
+
         ChartCard("Верхнее давление (систолическое)", chartSet.systolic)
         ChartCard("Нижнее давление (диастолическое)", chartSet.diastolic)
         ChartCard("Пульс", chartSet.pulse)
+    }
+}
+
+@Composable
+private fun ExportButtonsRow(chartSet: ChartSet) {
+    val readings = chartSet.readings
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(onClick = {
+            downloadFile(
+                "systolic.svg", "image/svg+xml",
+                buildLineChartSvg(
+                    title = "Верхнее давление (систолическое)",
+                    xLabels = readings.map { it.date },
+                    values = readings.map { it.systolic.toDouble() },
+                    color = "#C62828",
+                    axisLabel = "мм рт. ст.",
+                    normUpperBound = 140,
+                )
+            )
+        }) { Text("SVG: систолическое") }
+
+        Button(onClick = {
+            downloadFile(
+                "diastolic.svg", "image/svg+xml",
+                buildLineChartSvg(
+                    title = "Нижнее давление (диастолическое)",
+                    xLabels = readings.map { it.date},
+                    values = readings.map { it.diastolic.toDouble() },
+                    color = "#1565C0",
+                    axisLabel = "мм рт. ст.",
+                    normUpperBound = 85,
+                )
+            )
+        }) { Text("SVG: диастолическое") }
+
+        Button(onClick = {
+            downloadFile(
+                "pulse.svg", "image/svg+xml",
+                buildLineChartSvg(
+                    title = "Пульс",
+                    xLabels = readings.map { it.date },
+                    values = readings.map { it.pulse.toDouble() },
+                    color = "#2E7D32",
+                    axisLabel = "уд/мин",
+                    normUpperBound = 80,
+                )
+            )
+        }) { Text("SVG: пульс") }
+
+        Button(onClick = {
+            val csv = buildString {
+                append("\uFEFF") // BOM, чтобы кириллица не поехала в OpenOffice
+                appendLine("Дата;Верхнее;Нижнее;Пульс")
+                readings.forEach {
+                    appendLine("${it.date};${it.systolic};${it.diastolic};${it.pulse}")
+                }
+            }
+            downloadFile("давление.csv", "text/csv", csv)
+        }) { Text("CSV") }
     }
 }
 

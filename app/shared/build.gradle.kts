@@ -39,6 +39,9 @@ kotlin {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.compose.uiTooling)
         }
+        wasmJsMain.dependencies {
+            implementation("org.jetbrains.kotlinx:kotlinx-browser:0.3")
+        }
         commonMain.dependencies {
             api(project(":core"))
             implementation(libs.compose.runtime)
