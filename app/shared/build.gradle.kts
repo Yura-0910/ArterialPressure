@@ -54,6 +54,7 @@ kotlin {
             implementation(libs.androidx.lifecycle.runtimeCompose)
             implementation(libs.lets.plot.kotlin)
             implementation(libs.lets.plot.compose)
+            implementation("org.oremif:kstats-core:0.5.0")
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

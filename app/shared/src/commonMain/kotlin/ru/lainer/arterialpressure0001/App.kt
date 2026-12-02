@@ -19,7 +19,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -30,6 +32,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.jetbrains.letsPlot.Figure
 
 private data class ChartSet(
@@ -43,7 +46,6 @@ private data class ChartSet(
 private val AppLightColorScheme = lightColorScheme(
     background = Color.White,
     onBackground = Color.Black,
-    // surfaceContainer* отвечают за фон Card в Material 3
     surface = Color(0xFFE8F5E9),
     onSurface = Color.Black,
     surfaceContainerLowest = Color(0xFFE8F5E9),
@@ -51,10 +53,30 @@ private val AppLightColorScheme = lightColorScheme(
     surfaceContainer = Color(0xFFE8F5E9),
     surfaceContainerHigh = Color(0xFFE8F5E9),
     surfaceContainerHighest = Color(0xFFE8F5E9),
-    onSurfaceVariant = Color(0xFF1B5E20), // тёмно-зелёный цвет подписей на зелёном фоне
-    primary = Color(0xFF2E7D32),          // зелёная кнопка
+    onSurfaceVariant = Color(0xFF1B5E20),
+    primary = Color(0xFF2E7D32),
     onPrimary = Color.White,
 )
+
+// ScreenLog: экранный аналог println.
+// Из любого места программы (парсер, расчёты, обработка текста) пишете
+// ScreenLog.println("...") — строка попадает на экран в панель журнала.
+// Ничего передавать через параметры не нужно: объект один на всё приложение.
+object ScreenLog {
+    val lines = mutableStateListOf<String>()
+
+    fun println(msg: String) {
+        lines.add(msg)
+        if (lines.size > 1000) {
+            lines.removeAt(0) // журнал не разрастается бесконечно
+        }
+        //kotlin.io.println(msg) // дублируем в консоль браузера (F12), как обычный println
+        // Обратите внимание: kotlin.io.println — с префиксом пакета,
+        // иначе это был бы рекурсивный вызов самой себя.
+    }
+
+    fun clear() = lines.clear()
+}
 
 @Composable
 fun App() {
@@ -69,17 +91,71 @@ fun App() {
     }
 }
 
+// ScreenLog: панель журнала. Читает ScreenLog.lines через цикл,
+// поэтому Compose сам перерисовывает её при каждом ScreenLog.println().
+@Composable
+private fun ScreenLogPanel(modifier: Modifier = Modifier) {
+    val scrollState = rememberScrollState()
+
+    // Автопрокрутка к последней строке — как в консоли
+    LaunchedEffect(ScreenLog.lines.size) {
+        scrollState.animateScrollTo(scrollState.maxValue)
+    }
+
+    // Стиль для строк журнала: увеличенный шрифт.
+    // База — bodySmall, размер переопределён явно.
+    val logTextStyle = MaterialTheme.typography.bodySmall.copy(
+        fontSize = 16.sp,
+    )
+    // Заголовок панели тоже чуть крупнее
+    val panelTitleStyle = MaterialTheme.typography.labelLarge.copy(
+        fontSize = 18.sp,
+    )
+
+    Card(modifier) {
+        Column(
+            modifier = Modifier
+                .padding(12.dp)
+                .height(240.dp)
+                .verticalScroll(scrollState),
+        ) {
+            Text(
+                text = "Статистический анализ Верхнего и Нижнего давления",
+                style = panelTitleStyle,
+            )
+            Spacer(Modifier.height(6.dp))
+            if (ScreenLog.lines.isEmpty()) {
+                Text(
+                    text = "— пусто —",
+                    style = logTextStyle,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            ScreenLog.lines.forEach { line ->
+                Text(
+                    text = line,
+                    style = logTextStyle,
+                    fontFamily = FontFamily.Monospace,
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun PressureScreen() {
     var input by remember { mutableStateOf(sampleReadings) }
     var chartSet by remember { mutableStateOf<ChartSet?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    val buildCharts: () -> Unit = {
+    val buildCharts:() -> Unit = {
+        ScreenLog.clear()                                                    // ScreenLog
+
         when (val result = parseReadings(input)) {
             is ParseResult.Success -> {
                 error = null
                 val readings = result.readings
+
                 chartSet = ChartSet(
                     readings = readings,
                     systolic = buildPressureFigure(
@@ -110,11 +186,16 @@ private fun PressureScreen() {
                         normUpperBound = 80,
                     ),
                 )
+
+                //Выводим в ScreenLogPanel результаты анализа давления.
+                val analysisResult = generalAnalysis(readings)
+                analysisResult.forEach { line -> ScreenLog.println(line) }
             }
 
             is ParseResult.Failure -> {
                 error = result.message
                 chartSet = null
+                ScreenLog.println("Ошибка разбора: ${result.message}")       // ScreenLog
             }
         }
     }
@@ -129,7 +210,7 @@ private fun PressureScreen() {
             .verticalScroll(scrollState)
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, // выравнивание детей по центру
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Header()
 
@@ -153,6 +234,12 @@ private fun PressureScreen() {
             maxLines = 1,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        ScreenLogPanel(                                                      // ScreenLog
+            modifier = Modifier
+                .width(1000.dp)
+                .fillMaxWidth(),
         )
     }
 }
@@ -199,7 +286,7 @@ private fun InputCard(
                             "Пример: 15.08.2010 15:00,120,80,70,Правая,Днем",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    softWrap = false   // автоматический перенос выключен
+                    softWrap = false
                 )
             }
 
@@ -256,6 +343,7 @@ private fun ExportButtonsRow(chartSet: ChartSet) {
     val readings = chartSet.readings
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = {
+            ScreenLog.println("Экспорт SVG: систолическое…")                 // ScreenLog
             downloadFile(
                 "systolic.svg", "image/svg+xml",
                 buildLineChartSvg(
@@ -267,9 +355,11 @@ private fun ExportButtonsRow(chartSet: ChartSet) {
                     normUpperBound = 140,
                 )
             )
+            ScreenLog.println("SVG сохранён: systolic.svg")                  // ScreenLog
         }) { Text("SVG: систолическое") }
 
         Button(onClick = {
+            ScreenLog.println("Экспорт SVG: диастолическое…")                // ScreenLog
             downloadFile(
                 "diastolic.svg", "image/svg+xml",
                 buildLineChartSvg(
@@ -281,9 +371,11 @@ private fun ExportButtonsRow(chartSet: ChartSet) {
                     normUpperBound = 85,
                 )
             )
+            ScreenLog.println("SVG сохранён: diastolic.svg")                 // ScreenLog
         }) { Text("SVG: диастолическое") }
 
         Button(onClick = {
+            ScreenLog.println("Экспорт SVG: пульс…")                         // ScreenLog
             downloadFile(
                 "pulse.svg", "image/svg+xml",
                 buildLineChartSvg(
@@ -295,6 +387,7 @@ private fun ExportButtonsRow(chartSet: ChartSet) {
                     normUpperBound = 80,
                 )
             )
+            ScreenLog.println("SVG сохранён: pulse.svg")                     // ScreenLog
         }) { Text("SVG: пульс") }
 
         Button(onClick = {
@@ -305,7 +398,9 @@ private fun ExportButtonsRow(chartSet: ChartSet) {
                     appendLine("${it.date};${it.systolic};${it.diastolic};${it.pulse}")
                 }
             }
+            ScreenLog.println("CSV собран: ${readings.size} строк")          // ScreenLog
             downloadFile("давление.csv", "text/csv", csv)
+            ScreenLog.println("CSV сохранён: давление.csv")                  // ScreenLog
         }) { Text("CSV") }
     }
 }
